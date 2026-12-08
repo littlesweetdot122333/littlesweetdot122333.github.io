@@ -101,7 +101,7 @@ export async function build() {
   await save('about/index.html',layout(settings,'关于我','about',`${intro('Hello','关于我',settings.intro)}<section class="section prose">${markdown(settings.about)}</section>`));
   for (const post of all) await save(decodeURIComponent(post.href.slice(1)),layout(settings,post.title,post.travel ? 'travel' : 'articles',`<article class="article"><a class="back-link" href="${post.travel ? '/travel/' : '/articles/'}">← ${post.travel ? '旅行日记' : '文章列表'}</a><header class="article-header"><p class="meta"><time datetime="${post.date}">${post.date}</time> · ${escape(post.category)}${post.location ? ` · ${escape(post.location)}` : ''}</p><h1>${escape(post.title)}</h1>${post.description ? `<p class="summary">${escape(post.description)}</p>` : ''}</header>${safeImage(post.cover) ? `<img class="article-cover" src="${escape(safeImage(post.cover))}" alt="${escape(post.title)}">` : ''}<div class="prose">${markdown(post.body)}</div></article>`,post.description));
   await save('404.html',layout(settings,'页面不存在','',`${intro('404','我没找到这一页。','可能是地址有误，也可能是我把文章挪了个位置。')}<section class="section"><a href="/">返回首页 →</a></section>`));
-  for (const dir of ['assets','admin']) await cp(path.join(root,dir),path.join(out,dir),{recursive:true});
+  for (const dir of ['assets','admin','shortwave']) await cp(path.join(root,dir),path.join(out,dir),{recursive:true});
   for (const file of ['blog.css','theme.js','coffeee.js','home.js','home.css']) await cp(path.join(root,'public',file),path.join(out,file));
   await cp(path.join(root,'CNAME'),path.join(out,'CNAME'));
   await writeFile(path.join(out,'.nojekyll'),'');
