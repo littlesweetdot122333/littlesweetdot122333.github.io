@@ -41,6 +41,8 @@
     dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Shanghai',
   });
 
+  let lastRenderedAt = null;
+
   function draw(frame) {
     const values = frame.bins_dbfs;
     const lower = Math.min(-70, ...values);
@@ -74,6 +76,7 @@
   }
 
   async function refresh() {
+    let live = false;
     try {
       const response = await fetch(endpoint, { cache: 'no-store', redirect: 'error',
         credentials: 'omit', signal: AbortSignal.timeout(8000) });
@@ -82,9 +85,13 @@
       dataView.hidden = false;
       if (spectrum) {
         const received = new Date(spectrum.received_at);
-        const prefix = Date.now() - received.getTime() > 15000 ? '最后接收' : '最新接收';
+        live = Date.now() - received.getTime() <= 8000;
+        const prefix = live ? '实时接收' : '回传已暂停，上次接收';
         status.textContent = prefix + ' · ' + formatTime.format(received) + '（北京时间）';
-        draw(spectrum.payload);
+        if (lastRenderedAt !== spectrum.received_at) {
+          draw(spectrum.payload);
+          lastRenderedAt = spectrum.received_at;
+        }
       } else {
         status.textContent = '接收服务在线，等待第一帧频谱。';
       }
@@ -92,7 +99,7 @@
     } catch {
       status.textContent = '暂时无法连接接收服务，请稍后重试。';
     } finally {
-      setTimeout(refresh, 4000);
+      setTimeout(refresh, live && !document.hidden ? 1000 : 4000);
     }
   }
 
