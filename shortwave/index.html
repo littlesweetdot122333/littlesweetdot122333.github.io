@@ -12,11 +12,6 @@
   h1 { margin-top: 1rem; font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.03em }
   a { color: #07645c }
   section { background: #fff; padding: 1.25rem; margin-top: 1rem; border-radius: 1rem }
-  form { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem }
-  label { display: grid; gap: .3rem }
-  input, button { font: inherit; padding: .55rem .75rem; border: 1px solid #82988f; border-radius: .45rem }
-  button { background: #07645c; color: white; cursor: pointer }
-  button[disabled] { opacity: .6; cursor: wait }
   canvas { display: block; width: 100%; height: auto }
   pre { overflow-wrap: anywhere; white-space: pre-wrap }
   [hidden] { display: none }
@@ -24,11 +19,7 @@
 <main>
   <a href="/">← Coffeee喵的博客</a>
   <h1>短波接收</h1>
-  <form id="sign-in">
-    <label>查看密码<input id="password" type="password" required autocomplete="current-password"></label>
-    <button id="open" type="submit">查看频谱</button>
-  </form>
-  <p id="status" role="status">输入查看密码后载入频谱。</p>
+  <p id="status" role="status">正在连接接收服务…</p>
   <div id="data" hidden>
     <section>
       <h2>9.650 MHz 附近频谱</h2>
@@ -42,9 +33,6 @@
 </main>
 <script>
   const endpoint = 'https://rf.coffeee.xyz/state';
-  const form = document.getElementById('sign-in');
-  const password = document.getElementById('password');
-  const openButton = document.getElementById('open');
   const status = document.getElementById('status');
   const dataView = document.getElementById('data');
   const summary = document.getElementById('summary');
@@ -52,7 +40,6 @@
   const formatTime = new Intl.DateTimeFormat('zh-CN', {
     dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Shanghai',
   });
-  let authorization = '';
 
   function draw(frame) {
     const values = frame.bins_dbfs;
@@ -88,19 +75,10 @@
 
   async function refresh() {
     try {
-      const response = await fetch(endpoint, { headers: { Authorization: authorization },
-        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) });
-      if (response.status === 401) {
-        authorization = '';
-        form.hidden = false;
-        dataView.hidden = true;
-        status.textContent = '查看密码校验失败。';
-        password.focus();
-        return;
-      }
+      const response = await fetch(endpoint, { cache: 'no-store', redirect: 'error',
+        credentials: 'omit', signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error('接收服务返回 HTTP ' + response.status);
       const { spectrum, summary: currentSummary } = await response.json();
-      form.hidden = true;
       dataView.hidden = false;
       if (spectrum) {
         const received = new Date(spectrum.received_at);
@@ -114,19 +92,10 @@
     } catch {
       status.textContent = '暂时无法连接接收服务，请稍后重试。';
     } finally {
-      openButton.disabled = false;
+      setTimeout(refresh, 4000);
     }
-    if (authorization && form.hidden) setTimeout(refresh, 4000);
   }
 
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const bytes = new TextEncoder().encode('viewer:' + password.value);
-    authorization = 'Basic ' + btoa(String.fromCharCode(...bytes));
-    password.value = '';
-    openButton.disabled = true;
-    status.textContent = '正在连接接收服务…';
-    refresh();
-  });
+  refresh();
 </script>
 </html>
