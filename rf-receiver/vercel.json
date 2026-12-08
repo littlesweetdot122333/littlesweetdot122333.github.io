@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    {
+      "source": "/state",
+      "destination": "https://coffeee-shortwave-bench.zhangzhenfei144.workers.dev/state"
+    },
+    {
+      "source": "/ingest",
+      "destination": "https://coffeee-shortwave-bench.zhangzhenfei144.workers.dev/ingest"
+    }
+  ],
+  "framework": null,
+  "buildCommand": "mkdir -p public && printf 'Shortwave receiver' > public/index.html",
+  "outputDirectory": "public"
+}
